@@ -1,6 +1,9 @@
 #!/usr/bin/bash
-
-mkdir "./databases"
+DB_ROOT="./databases"
+if [[ ! -d "$DB_ROOT" ]]; then
+    mkdir -p "$DB_ROOT"
+    bash "./seed.sh"
+fi
 
 
 . "./helpers.sh"

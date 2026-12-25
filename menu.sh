@@ -2,14 +2,14 @@
 
 DB_ROOT="./databases"
 function create_database(){
-	local db_name = "$1"
-	if [[-z "$db_name" || !"$db_name" =~ ^[a-zA-Z_][a-zA-Z0-9_]*$ ]];
+	local db_name="$1"
+	if [[ -z "$db_name" || ! "$db_name" =~ ^[a-zA-Z_][a-zA-Z0-9_]*$ ]];
 	then 
 	echo "Error: Invalid database name."
 	return	1
 	fi
 
-	if [[ -d "$DB_ROOT/$db_name" ]] then
+	if [[ -d "$DB_ROOT/$db_name" ]]; then
 		echo "Error: Database '$db_name' already exists."
 		return 1
 	fi
@@ -30,7 +30,7 @@ function list_databases(){
 		dbs+=("$(basename "$d")")
 	done
 
-	if [[ ${#dbs[@]} -eq 0 ]] then 
+	if [[ ${#dbs[@]} -eq 0 ]]; then 
 		echo "NO DBs found yet ."
 	else
 		echo "Existing databases:"
@@ -42,11 +42,10 @@ function list_databases(){
 }
 
 main_menu(){
-while [true]
+PS3="Enter option: "
+select option in "Create Database" "List Database" "Connect Database" "Drop Database" "SQL Mode" "Exit"
 do
-	select option in "Create Database" "List Database" "Connect Database" "Drop Database" "SQL Mode" "Exit"
-read -rp "Choose option: "  x
-case "${x}" in
+case "${REPLY}" in
 1)
 	read -rp "Enter db name: " db_name
 	create_database "$db_name"
@@ -61,6 +60,7 @@ case "${x}" in
 5)
 	;;
 6)
+	exit
 	;;
 *)
 	echo "Invalid option"

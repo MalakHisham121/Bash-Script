@@ -1,0 +1,5 @@
+table_name:users
+columns:3
+id:int
+name:string
+age:int
