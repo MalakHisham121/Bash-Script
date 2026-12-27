@@ -103,8 +103,9 @@ function drop_database(){
 	;;
 
 	n|N)
-	return 
-   ;;
+	echo "db deletion cancelled."
+            return 0   
+			;;
     *)
 	echo "invalid choice "
 	return 1

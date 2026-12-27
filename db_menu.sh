@@ -6,6 +6,7 @@
 
 
 
+#--------------------------------                                         CREATE TABLE FUNCTION ------------------------
 
 
 create_table(){
@@ -33,7 +34,7 @@ fi
 
 #each table will be represented as 2 files putted directly in the db folder there is no folder for each table
 #-e checks whether anything exists at that path, regardless of its type
-if [[ -e "$target_folder/$table_name.data.json" || -e "$target_folder/$table_name.meta.json" ]]; then 
+if [[ -e "$target_folder/$table_name.data" || -e "$target_folder/$table_name.meta" ]]; then 
  echo "Error: Table '$table_name' already exists."
     return 1
 fi
@@ -160,9 +161,86 @@ return 0
 
 
 
+
+#--------------------------------                               DROP TABLE FUNCTION ------------------------
+
+
+
+
+
+
+
+
 drop_table(){
 
-return 0
+
+#first getting the tabla name
+
+local db_connected_folder="$1"
+
+
+local table_name
+read -rp "enter the table name you want ot delete it: " table_name
+
+#first checking that the table name is valid
+if ! validate_identifier "$table_name";then
+echo "invalid table name "
+return 1
+fi
+
+#now then we will need to ensure if the table existed or no
+#if there is a
+local data_file="$db_connected_folder/$table_name.data"
+local meta_file="$db_connected_folder/$table_name.meta"
+if [[ ! -e "$data_file" && ! -e "$meta_file" ]]; then 
+ echo "Table '$table_name' not existd so you cannot drop this table"
+ echo "ENTER VALID EXISTED TABLE NAME"
+    return 1
+fi
+
+
+#عشان الديموقراطيه و كده 
+local confirm
+	read -rp "Are you sure you want to delete this table? (y/n): " confirm
+    case "$confirm" in 
+	y|Y)
+		   
+		#if there is meta file existed and the data not existed or vice versa i will delete the another existed one
+		if [[ -e "$data_file" ]];then 
+	 #the -- in rm to make it know that the data after it will be file names not opton for the rm command
+	 			if rm -- "$data_file" ; then 
+				echo ""$data_file" deleted successfully "
+				else
+				echo " failed to delete "$data_file"  "
+				fi
+		fi
+
+		if [[ -e "$meta_file"  ]]; then
+				if rm -- "$meta_file" ; then 
+				echo ""$meta_file" deleted successfully "
+				else
+				echo " failed to delete "$meta_file"  "
+				fi
+		fi
+      
+	;;
+
+	n|N)
+            echo "Table deletion cancelled."
+            return 0   
+			;;
+    *)
+	echo "invalid choice "
+	return 1
+	;;
+
+
+	esac
+
+#if we reaching here that meaning that we done successfully the table drop
+	echo "table "$table_name" deleted successfully "
+	  return 0
+
 }
 
 
@@ -210,7 +288,7 @@ case "${REPLY}" in
 	
 	;;
 3)
-	drop_table
+	drop_table  "$db_full_path"
 	;;
 4)
 	;;
