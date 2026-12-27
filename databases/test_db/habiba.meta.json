@@ -1,8 +1,0 @@
-{
-  "table_name": "habiba",
-  "num_of_columns": 2,
-  "columns": [
-    {"name": "pk", "type": "int"},
-    {"name": "playing", "type": "string"}
-  ]
-}
