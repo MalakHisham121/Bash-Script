@@ -137,31 +137,21 @@ col_types+=("$col_type")
 done
 
 #now the last stpe is to making the 2 files and put the content of the meta data inside it
-local data_file="$target_folder/$table_name.data.json"
-local meta_file="$target_folder/$table_name.meta.json"
+local data_file="$target_folder/$table_name.data"
+local meta_file="$target_folder/$table_name.meta"
 
-echo '[]' > "$data_file"
+: > "$data_file"
 
 {
-    echo "{"
-    echo "  \"table_name\": \"$table_name\","
-    echo "  \"num_of_columns\": ${#col_names[@]},"
-    echo "  \"columns\": ["
+    echo "table_name:$table_name"
+    echo "columns:${#col_names[@]}"
 
     for ((i=0; i<${#col_names[@]}; i++)); do
-        printf '    {"name": "%s", "type": "%s"}' \
-            "${col_names[i]}" "${col_types[i]}"
-
-        if (( i < ${#col_names[@]} - 1 )); then
-            echo ","
-        else
-            echo
-        fi
+        echo "${col_names[i]}:${col_types[i]}"
     done
 
-    echo "  ]"
-    echo "}"
 } > "$meta_file"
+
 
 
 echo "Table '$table_name' created successfully!"
