@@ -1,6 +1,10 @@
 #!/usr/bin/bash
-
+# we will make the sourcing in the top to load all things from there
+# and can call them and use the things from it easily
+source ./db_menu.sh  
 DB_ROOT="./databases"
+
+
 function create_database(){
 	local db_name="$1"
 	if [[ -z "$db_name" || ! "$db_name" =~ ^[a-zA-Z_][a-zA-Z0-9_]*$ ]];
@@ -41,8 +45,83 @@ function list_databases(){
 
 }
 
+
+
+function connect_database(){
+	#here the logic will be that 
+	local db_name #defne it as local to not making problems 
+	#first we will read from the user the db name
+	
+	read -rp "enter the db name to connect with it: " db_name
+	#check if the db is existed it meaning we will connect it with the user and appearing the db_menu
+	#otherwise we will tell him that the db name not existed and that meaning there is no connection happened
+	if [[ ! -d "$DB_ROOT/$db_name" ]] ; then
+    echo "this db name not existed please try again"
+	return 1 #meaning non success 
+    fi
+	#and passing the connected db name for the menu there cause we will need it there
+	connected_db_menu "$db_name"
+}
+
+
+function drop_database(){
+	#here the logic will be that 
+	local db_name #defne it as local to not making problems 
+	#first we will read from the user the db name
+	
+	read -rp "enter the db name you want to delete it: " db_name
+	#we need first to check if the name is entered valid or no
+	#and then checking if there is folder with this valid name or no
+	#now cause we are in droppng and deletng so we will need to make more
+	if [[ -z "$db_name" || ! "$db_name" =~ ^[a-zA-Z_][a-zA-Z0-9_]*$ ]];
+	then 
+	echo "Error: Invalid database name."
+	return	1
+	fi
+	
+	#check if the db is existed it meaning we will connect it with the user and appearing the db_menu
+	#otherwise we will tell him that the db name not existed and that meaning there is no connection happened
+	if [[ ! -d "$DB_ROOT/$db_name" ]] ; then
+    echo "this db name not existed please try again"
+	return 1 #meaning non success 
+    fi
+
+
+    # we will just need to make last user confirmation for deletion
+	local confirm
+	read -rp "Are you sure you want to delete this database? (y/n): " confirm
+    case "$confirm" in 
+	y|Y)
+		#otherwise that meaning the db name is existed so we will need to remove it sfolder
+
+#in bash if command in the check done successfully that meaning it will enter in then
+	if rm -r "$DB_ROOT/$db_name" ; then 
+    echo "deleted done successfully"
+	else
+	echo "sorry there is a failure happened in dropping the db"
+
+	fi
+	;;
+
+	n|N)
+	return 
+   ;;
+    *)
+	echo "invalid choice "
+	return 1
+	;;
+
+
+	esac
+
+	
+
+
+}
+
+
 main_menu(){
-PS3="Enter option: "
+PS3="Enter option from the main menu: "
 select option in "Create Database" "List Database" "Connect Database" "Drop Database" "SQL Mode" "Exit"
 do
 case "${REPLY}" in
@@ -54,8 +133,10 @@ case "${REPLY}" in
 	list_databases
 	;;
 3)
+    connect_database
 	;;
 4)
+	drop_database
 	;;
 5)
 	;;
@@ -69,3 +150,9 @@ case "${REPLY}" in
 esac
 done
 }
+
+
+
+
+#calling the function to can use it and test the menu
+main_menu

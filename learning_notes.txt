@@ -1,0 +1,17 @@
+in part of connecting main menu with the connected db menu
+to can call and exec the db menu script we have 2 options:
+1- just execute it : ./db_menu.sh db_name
+2- use sourcing : source ./db_menu.sh db_name
+
+
+which one is better?
+the sourcing option and thats cause this reasons:
+1- it will share the same process of the menu.sh it will just read the 
+defination and the things from the db_menu script and load it in teh main menu script
+2- it will share the same state and the same things of the parent process which is the main_sh
+3- so mainly the common use case of sourcing is to use it to load modules in files 
+
+
+- in deletion especially we need to making more checks and making more validation 
+cause the user may enter somethign illegal lead to delete another important or any other direcory 
+rather than the mentioned one 
