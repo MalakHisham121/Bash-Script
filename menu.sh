@@ -1,17 +1,17 @@
 #!/usr/bin/bash
 # we will make the sourcing in the top to load all things from there
 # and can call them and use the things from it easily
+source ./helpers.sh
 source ./db_menu.sh  
 DB_ROOT="./databases"
 
 
 function create_database(){
 	local db_name="$1"
-	if [[ -z "$db_name" || ! "$db_name" =~ ^[a-zA-Z_][a-zA-Z0-9_]*$ ]];
-	then 
-	echo "Error: Invalid database name."
-	return	1
-	fi
+    if ! validate_identifier "$db_name"; then
+    echo "Error: Invalid database name."
+    return 1
+    fi
 
 	if [[ -d "$DB_ROOT/$db_name" ]]; then
 		echo "Error: Database '$db_name' already exists."
@@ -73,11 +73,10 @@ function drop_database(){
 	#we need first to check if the name is entered valid or no
 	#and then checking if there is folder with this valid name or no
 	#now cause we are in droppng and deletng so we will need to make more
-	if [[ -z "$db_name" || ! "$db_name" =~ ^[a-zA-Z_][a-zA-Z0-9_]*$ ]];
-	then 
-	echo "Error: Invalid database name."
-	return	1
-	fi
+	if ! validate_identifier "$db_name"; then
+    echo "Error: Invalid database name."
+    return 1
+    fi
 	
 	#check if the db is existed it meaning we will connect it with the user and appearing the db_menu
 	#otherwise we will tell him that the db name not existed and that meaning there is no connection happened
