@@ -266,8 +266,7 @@ delete_row_from_table(){
 local data_file="$1/$2.data"
 local temp_file="$1/$2.tmp"
 #just for more professional i will check if the data file existed or no
-if [[ ! -e "$data_file" ]];then 
-echo "the "$2.data" file not existed "
+if ! validate_table_files "$1" "$2" ; then 
 return 1
 fi
 
@@ -303,7 +302,7 @@ done < <(cut -d ":" -f1 "$data_file" )
 
 
 #otherwise if we reach here that meaning that the entered pk value is not existed
-echo "this pk value "$2" not existd \n"
+echo "this pk value "$3" not existd \n"
 return 1
 
 }
@@ -317,8 +316,81 @@ return 1
 
 update_row(){
 
-return 0
 
+# قد لمعت عيناااااه بالعزم انتفضت يمناه في هدوء الليللللللل كونان ااااه كونان 
+
+# first thing we will need to make some validation
+
+if ! validate_table_files "$1" "$2" ; then 
+return 1
+fi
+
+#now if we reahcing here that meaning the things now is valid so we can start working
+local data_file="$1/$2.data"
+local meta_file="$1/$2.meta"
+local temp_file="$1/$2.tmp"
+
+typeset -i counter=0
+
+while IFS= read -r pk_val
+do
+counter=$((counter + 1))
+
+	if [ "$pk_val" == "$3" ]; then 
+        #so here we will start readnig the meta file things and startng another loop to making the user enter each col new val to makeing the new updated row
+        local new_row="$3" # we will start with the pk cause it will not ever be changed 
+		
+		while IFS=: read -r col_name col_type || [[ -n "$col_name" ]];
+		do
+		
+		#asking the user to enter the new valud for this current col
+        	local updated_col_val
+
+
+		#for user experience we will give it many choices  until he enter a valid col val
+			while true
+			do
+				read -rp "enter the new val for "$col_name" ("$col_type") " updated_col_val </dev/tty
+				#we will need to check and validate that the new value is consistent with this col defined type
+			    if validate_column_value "$updated_col_val" "$col_type"; then 
+					break
+				fi
+			done
+
+			#now we ensured that the entered value s valid so we will add it in the new row
+			new_row+=":$updated_col_val"
+		done < <(tail -n +4 "$meta_file")
+
+
+		#after finishing the construction of the new row 
+		head -n $((counter-1)) "$data_file" > "$temp_file" || return 1
+		echo "$new_row" >> "$temp_file" || return 1
+		tail -n +$((counter+1)) "$data_file" >> "$temp_file" || return 1
+
+		#now making the rename
+		if mv -- "$temp_file" "$data_file" ; then 
+			echo "Row with PK '$3' updated successfully."
+			return 0
+		else 
+			echo "Failed to update the data file."
+			rm -f -- "$temp_file"
+			return 1
+		fi
+
+
+	fi
+
+
+
+
+
+
+done < <(cut -d ":" -f1 "$data_file")
+
+#if we reaching here that meaing the pk not found so just tell the user 
+
+echo "PK value '$3' does not exist."
+return 1
 }
 
 
@@ -365,7 +437,13 @@ read -rp "enter the pk value of the row you want to delet it" deleted_row_pk
 	delete_row_from_table "$db_full_path" "$table_name" "$deleted_row_pk"
     ;;
 7)
-	update_row
+local table_name
+local updated_row_pk
+read -rp "enter the table name you want to update row on it " table_name
+read -rp "enter the pk value of the row you want to update it" updated_row_pk
+
+
+	update_row "$db_full_path" "$table_name" "$updated_row_pk"
 ;;
 8)
 #here we will need to return the user back to the main menu

@@ -15,3 +15,10 @@ defination and the things from the db_menu script and load it in teh main menu s
 - in deletion especially we need to making more checks and making more validation 
 cause the user may enter somethign illegal lead to delete another important or any other direcory 
 rather than the mentioned one 
+
+
+
+
+in checkinf if the file existed or no we have 2 options:
+using -e and it is just checking if here is a filesystem entry called this or no even if it is a directory 
+using -f and it is checking if this name exsted or no and its type is regular file or no which is more safer
