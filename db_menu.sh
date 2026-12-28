@@ -246,12 +246,73 @@ local confirm
 
 
 
+
+#--------------------------------                               DROP ROW FROM TABLE  ------------------------
+
+
+
+
+
+
 delete_row_from_table(){
 
-return 0
+
+#  انتي اي كلام اه اه اه انتي اي كلامممم انتي اي كلااااااااااااااااااااااااااااااااااااااام
+
+#first thing we will need to check if the pk is not eixsted so we will return an error
+
+#now the first colum is the pk so we will need to get its only content and thats by using cut
+
+local data_file="$1/$2.data"
+local temp_file="$1/$2.tmp"
+#just for more professional i will check if the data file existed or no
+if [[ ! -e "$data_file" ]];then 
+echo "the "$2.data" file not existed "
+return 1
+fi
+
+
+#otherwise we will read from the data file and will use the input redirection as an input for reading
+#now what happened is that the read in each iteration will read each row value and put it in the pk_value
+typeset -i counter=0
+
+while read -r pk_value
+do
+counter=$((counter+1))
+
+	if [ "$pk_value" == "$3" ];then
+	#that meaning we found the number of row so now we can just update the data with the new content after delete this row
+	#and then return 0
+	head -n $((counter-1)) "$data_file" > "$temp_file" || return 1
+	tail -n +$((counter+1))  "$data_file" >> "$temp_file" || return 1 
+	#then i will need to relace the temp content in the data file content and delete the temp
+	# we can use the mv command which will rename the temp
+		if mv -- "$temp_file" "$data_file" ; then
+		#if it is done correctly just echo and exit
+		echo "row with PK '$3' deleted successfully."
+		return 0
+		else 
+		echo "Failed to update the data file."
+		#and deleting what we made to not making problems later 
+		rm -f -- "$temp_file"
+		return 1
+		fi
+	fi
+#this something meaning the command of the cut will run and its output will entered for the while read as an input
+done < <(cut -d ":" -f1 "$data_file" )
+
+
+#otherwise if we reach here that meaning that the entered pk value is not existed
+echo "this pk value "$2" not existd \n"
+return 1
 
 }
 
+
+
+
+
+#--------------------------------                               UPDATE ROW IN TABLE  ------------------------
 
 
 update_row(){
@@ -295,7 +356,13 @@ case "${REPLY}" in
 5)
 	;;
 6)
-	delete_row_from_table
+local table_name
+local deleted_row_pk
+read -rp "enter the table name you want to delete form it " table_name
+read -rp "enter the pk value of the row you want to delet it" deleted_row_pk
+
+
+	delete_row_from_table "$db_full_path" "$table_name" "$deleted_row_pk"
     ;;
 7)
 	update_row
