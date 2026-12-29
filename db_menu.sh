@@ -442,10 +442,30 @@ function insert_row (){
 
 
 
+function select_from_table(){
+	validate_table_files "$1" "$2" || return 1
+	local meta_file="$1"/"$2".meta
+	local data_file="$1"/"$2".data
+	
+	
+	local id="$3"
+	local header=$(awk -F ':' 'NR >=3 { printf "%s%s", (NR>3 ? ":" : ""), $1 }' "$meta_file")
+	local rows
+	if [[ -z "$id" || "$id" == "." || "$id" == "*" ]] ; then
+		rows=$(cat "$data_file")
+	else
+		rows=$(awk -F ':' -v id="$id" '$1 == id' "$data_file")
+		if [[ -z "$rows" ]]; then
+			echo "No record found with id ($id)"
+			return 1
+		fi
+	fi
+
+	{ echo "$header"; echo "$rows"; } | column -t -s ':'
 
 
 
-
+}
 
 
 
@@ -473,11 +493,16 @@ case "${REPLY}" in
 	drop_table  "$db_full_path"
 	;;
 4) 	
-local table_name
-read -rp "enter the table name you want to insert row on it: " table_name
+	local table_name
+	read -rp "enter the table name you want to insert row on it: " table_name
 	insert_row "$db_full_path" "$table_name"
 	;;
 5)
+	local table_name
+	local id
+	read -rp "enter the table name you want to insert row on it: " table_name
+	read -rp "enter id you want to search in or (. or *) to select all: " id
+        select_from_table "$db_full_path" "$table_name" "$id"
 	;;
 6)
 local table_name
