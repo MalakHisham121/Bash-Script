@@ -395,6 +395,55 @@ return 1
 
 
 
+function list_tables(){
+	local found=0
+	for table in "$1"/*.data;
+	do 	[[ -e "$table" ]] || continue # check if db is empty or has at least one table 
+		filename="${table##*/}"
+		name="${filename%.data}"
+		echo "$name"
+		found=1
+	done
+	if (( found == 0 ));then
+		echo "No tables found."
+	fi
+
+
+}
+ 
+function insert_row (){
+	validate_table_files "$1" "$2" || return 1
+	local meta_file="$1"/"$2".meta
+	local data_file="$1"/"$2".data
+
+	local last_id 
+	last_id=$(cut -d : -f1 "$data_file" | sort -n | tail -n 1)
+	local next_id=$(( ${last_id:-0} + 1 ))
+	local values="$next_id"
+	echo "Enter following values -PK will auto-set to $next_id ~ "
+	while IFS=: read -r col_name col_type || [[ -n "$col_name" ]];
+	do
+		while true; do
+			
+		read -rp "Enter $col_name ($col_type): " x </dev/tty # this to redirect the read to read from user input temporarily 
+		validate_column_value "$x" "$col_type" || continue
+
+		break
+		done
+		values="${values}:$x"
+		is_pk=0
+
+	
+	done < <(tail -n +4 "$meta_file")
+	echo "$values" >> "$data_file"
+
+}
+
+
+
+
+
+
 
 
 
@@ -417,13 +466,16 @@ case "${REPLY}" in
 1)
 	create_table "$db_full_path"
 	;;
-2)
+2)	list_tables "$db_full_path"
 	
 	;;
 3)
 	drop_table  "$db_full_path"
 	;;
-4)
+4) 	
+local table_name
+read -rp "enter the table name you want to insert row on it: " table_name
+	insert_row "$db_full_path" "$table_name"
 	;;
 5)
 	;;
