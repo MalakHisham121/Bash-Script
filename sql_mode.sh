@@ -1,5 +1,15 @@
 #!/usr/bin/bash
 
+function active_db_check(){
+          local current_db="$1"
+
+	  if [[ -z "$current_db" ]];then
+		echo "No database selected. Run USE <db_name>" 
+		return 1
+	  fi
+
+}
+
 function sql_mode(){
 local current_db=""
 while true;
@@ -27,9 +37,29 @@ do
 	'show databases'|'list databases')
 		list_databases
 		;;
+	'show tables'|'list tables')
+		active_db_check "$current_db" || continue
+		list_tables "$DB_ROOT/$current_db"
+		;;
 	'create database '*)
 		local db_name=$(echo "$query" | awk '{print $3}')
 		create_database "$db_name"
+		;;
+	'create table '*)
+		active_db_check "$current_db" || continue
+		local table_name=$(echo "$query" | awk '{print $3}')
+		table_name="${table_name%%(*}"
+		
+		local columns=`echo "$query" | sed -n 's/.*(\(.*\)).*/\1/p'`
+
+		IFS=',' read -ra cols <<< "$columns"
+
+		local col_defs=()
+		for col in "${cols[@]}";do
+		read -r col_name col_type <<< "$col"
+		col_defs+=("$col_name:$col_type")
+		done
+		create_table_core "$DB_ROOT/$current_db" "$table_name" "${col_defs[@]}"
 		;;
 	'use '*)
 		local db_name=$(echo "$query" | awk '{print $2}')
@@ -49,6 +79,11 @@ do
 		if [[ $db_name == $current_db ]]; then
 		current_db=""
 		fi
+		;;
+	'drop table '*)
+		active_db_check "$current_db" || continue
+		local table_name=$(echo "$query" | awk '{print $3}')
+		drop_table "$DB_ROOT/$current_db" "$table_name"
 		;;
 	*)
 		echo "Sorry , unknown command"

@@ -7,6 +7,50 @@
 
 
 #--------------------------------                                         CREATE TABLE FUNCTION ------------------------
+function create_table_core(){
+local target_folder="$1"
+local table_name="$2"
+shift 2
+#first we check if the table name is validated or no 
+if ! validate_identifier "$table_name"; then
+    echo "Error: Invalid table name."
+    return 1
+fi
+
+#2- checking if the table is already existed or no and that will happened by 
+#checking if the files existed or no by using the -e
+#if there is atleast one file exs
+#otherwise we will need to making validation about the table name 
+
+#each table will be represented as 2 files putted directly in the db folder there is no folder for each table
+#-e checks whether anything exists at that path, regardless of its type
+if [[ -e "$target_folder/$table_name.data" || -e "$target_folder/$table_name.meta" ]]; then 
+ echo "Error: Table '$table_name' already exists."
+    return 1
+fi
+
+
+#and the user must atleast enter 1 col
+if (( "$#" < 1 )); then
+    echo "A table must have at least one column (the primary key)."
+    return 1
+fi
+
+#now the last stpe is to making the 2 files and put the content of the meta data inside it
+local data_file="$target_folder/$table_name.data"
+local meta_file="$target_folder/$table_name.meta"
+
+: > "$data_file"
+
+{
+    echo "table_name:$table_name"
+    echo "columns:$#"
+
+    for col in "$@"; do
+        echo "$col"
+    done
+} > "$meta_file"
+}
 
 
 create_table(){
@@ -137,23 +181,13 @@ col_names+=("$col_name")
 col_types+=("$col_type")
 done
 
-#now the last stpe is to making the 2 files and put the content of the meta data inside it
-local data_file="$target_folder/$table_name.data"
-local meta_file="$target_folder/$table_name.meta"
-
-: > "$data_file"
-
-{
-    echo "table_name:$table_name"
-    echo "columns:${#col_names[@]}"
-
+    local cols=()
     for ((i=0; i<${#col_names[@]}; i++)); do
-        echo "${col_names[i]}:${col_types[i]}"
+	    cols+=("${col_names[i]}:${col_types[i]}")
     done
 
-} > "$meta_file"
 
-
+create_table_core "$target_folder" "$table_name" "${cols[@]}"
 
 echo "Table '$table_name' created successfully!"
 return 0
@@ -179,9 +213,10 @@ drop_table(){
 local db_connected_folder="$1"
 
 
-local table_name
-read -rp "enter the table name you want ot delete it: " table_name
-
+local table_name="$2"
+if [[ -z "$table_name" ]]; then
+	read -rp "enter the table name you want ot delete it: " table_name
+fi
 #first checking that the table name is valid
 if ! validate_identifier "$table_name";then
 echo "invalid table name "

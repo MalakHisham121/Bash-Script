@@ -67,10 +67,11 @@ function connect_database(){
 
 function drop_database(){
 	#here the logic will be that 
-	local db_name #defne it as local to not making problems 
+	local db_name="$1" #defne it as local to not making problems 
 	#first we will read from the user the db name
-	
-	read -rp "enter the db name you want to delete it: " db_name
+	if [[ -z "$db_name" ]]; then
+		read -rp "enter the db name you want to delete it: " db_name
+	fi 
 	#we need first to check if the name is entered valid or no
 	#and then checking if there is folder with this valid name or no
 	#now cause we are in droppng and deletng so we will need to make more
