@@ -2,7 +2,8 @@
 # we will make the sourcing in the top to load all things from there
 # and can call them and use the things from it easily
 source ./helpers.sh
-source ./db_menu.sh  
+source ./db_menu.sh
+source ./sql_mode.sh
 DB_ROOT="./databases"
 
 
@@ -139,6 +140,9 @@ case "${REPLY}" in
 	drop_database
 	;;
 5)
+	echo "You are moving to SQL mode ^^..."
+	sql_mode
+	
 	;;
 6)
 	exit
