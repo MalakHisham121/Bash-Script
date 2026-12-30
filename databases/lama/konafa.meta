@@ -1,0 +1,4 @@
+table_name:konafa
+columns:2
+id:int
+topting:string

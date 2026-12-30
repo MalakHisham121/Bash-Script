@@ -61,6 +61,23 @@ do
 		done
 		create_table_core "$DB_ROOT/$current_db" "$table_name" "${col_defs[@]}"
 		;;
+	'insert into '*)
+		active_db_check "$current_db" || continue
+		local table_name=$(echo "$query" | awk '{print $3}')
+		table_name="${table_name%%(*}"
+		
+		local vals=`echo "$query" | sed -n 's/.*(\(.*\)).*/\1/p'`
+
+		IFS=',' read -ra raw_vals <<< "$vals"
+		
+		local clean_vals=()
+		for val in "${raw_vals[@]}";do
+			val=$(echo "$val" | xargs)
+			clean_vals+=("$val")
+		done
+
+		insert_row_core "$DB_ROOT/$current_db" "$table_name" "${clean_vals[@]}"
+		;;
 	'use '*)
 		local db_name=$(echo "$query" | awk '{print $2}')
 		if [[ ! -d "$DB_ROOT/$db_name" ]];then
@@ -84,6 +101,18 @@ do
 		active_db_check "$current_db" || continue
 		local table_name=$(echo "$query" | awk '{print $3}')
 		drop_table "$DB_ROOT/$current_db" "$table_name"
+		;;
+	'select * from '*)
+		active_db_check "$current_db" || continue	
+		local table_name=$(echo "$query" | awk '{print $4}')
+		local id="*"
+
+		if [[ ${query,,} == *" where "* ]];then
+			id=${query##*=}
+			id=$(echo "$id" | xargs)
+		fi
+
+		select_from_table "$DB_ROOT/$current_db" "$table_name" "$id"
 		;;
 	*)
 		echo "Sorry , unknown command"

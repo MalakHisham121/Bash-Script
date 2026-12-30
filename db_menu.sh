@@ -445,17 +445,51 @@ function list_tables(){
 
 
 }
- 
+
+function insert_row_core(){
+local target_folder="$1"
+local table_name="$2"
+shift 2
+local col_vals=("$@")
+validate_table_files "$target_folder" "$table_name" || return 1
+local meta_file="$target_folder/$table_name.meta"
+local data_file="$target_folder/$table_name.data"
+
+
+	local last_id=$(cut -d : -f1 "$data_file" | sort -n | tail -n 1)
+	local next_id=$(( ${last_id:-0} + 1 ))
+	local row="$next_id"
+	local i=0
+	while IFS=: read -r col_name col_type || [[ -n "$col_name" ]];
+	do
+		local val="${col_vals[i]}"
+		validate_column_value "$val" "$col_type" || return 1
+		row+=":$val"
+		((i++))
+	done < <(tail -n +4 "$meta_file")
+	if (( ${#col_vals[@]} != i ));then
+	echo "Error: expected $i values, got ${#col_vals[@]}."
+	return 1
+	fi
+	
+	echo "$row" >> "$data_file"
+
+
+}
+
+
+
+
+
+
 function insert_row (){
 	validate_table_files "$1" "$2" || return 1
 	local meta_file="$1"/"$2".meta
 	local data_file="$1"/"$2".data
 
-	local last_id 
-	last_id=$(cut -d : -f1 "$data_file" | sort -n | tail -n 1)
-	local next_id=$(( ${last_id:-0} + 1 ))
-	local values="$next_id"
-	echo "Enter following values -PK will auto-set to $next_id ~ "
+
+	local vals=()
+	echo "Enter following values -PK will auto-set ~ "
 	while IFS=: read -r col_name col_type || [[ -n "$col_name" ]];
 	do
 		while true; do
@@ -465,13 +499,12 @@ function insert_row (){
 
 		break
 		done
-		values="${values}:$x"
-		is_pk=0
+		vals+=("$x")
 
 	
 	done < <(tail -n +4 "$meta_file")
-	echo "$values" >> "$data_file"
 
+	insert_row_core "$1" "$2" "${vals[@]}"
 }
 
 
