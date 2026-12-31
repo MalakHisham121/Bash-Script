@@ -102,6 +102,19 @@ do
 		local table_name=$(echo "$query" | awk '{print $3}')
 		drop_table "$DB_ROOT/$current_db" "$table_name"
 		;;
+	'delete from '*)
+		active_db_check "$current_db" || continue	
+		local table_name=$(echo "$query" | awk '{print $3}')
+		if [[ ${query,,} != *" where "* ]];then
+			echo "Error: WHERE clause required (e.g. DELETE FROM users WHERE id = 1)"
+			continue
+		fi
+
+		id=${query##*=}
+		id=$(echo "$id" | xargs)
+		delete_row_from_table "$DB_ROOT/$current_db" "$table_name" "$id"	
+
+		;;
 	'select * from '*)
 		active_db_check "$current_db" || continue	
 		local table_name=$(echo "$query" | awk '{print $4}')
