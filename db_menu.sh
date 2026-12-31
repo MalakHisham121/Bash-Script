@@ -53,6 +53,13 @@ local meta_file="$target_folder/$table_name.meta"
 }
 
 
+
+
+
+
+
+
+
 create_table(){
 # و كما قال الفنان 
 # انتي اي كلام انتي اي كلام انتي اي كلاااااام اه انتي اي كلام
@@ -233,12 +240,16 @@ if [[ ! -e "$data_file" && ! -e "$meta_file" ]]; then
     return 1
 fi
 
-
+shift 2
 #عشان الديموقراطيه و كده 
-local confirm
-	read -rp "Are you sure you want to delete this table? (y/n): " confirm
-    case "$confirm" in 
-	y|Y)
+  local confirm="$1"
+
+    if [[ -z "$confirm" ]]; then
+        read -rp "Are you sure you want to delete this table? (y/n): " confirm
+    fi
+
+    case "$confirm" in
+        yes|y|Y)
 		   
 		#if there is meta file existed and the data not existed or vice versa i will delete the another existed one
 		if [[ -e "$data_file" ]];then 
