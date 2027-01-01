@@ -153,10 +153,12 @@ case "${REPLY}" in
     fi
 	;;
 4)
-	drop_database
+	read -rp "Enter db name: " db_name
+	read -rp "Delete '$db_name'? (y/n): " confirm
+	[[ "$confirm" == [yY] ]] && drop_database "$db_name"
 	;;
 5)
-	echo "You are moving to SQL mode ^^..."
+	echo "You are moving to SQL made ^^..."
 	sql_mode
 	
 	;;
