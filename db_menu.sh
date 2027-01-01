@@ -240,9 +240,8 @@ if [[ ! -e "$data_file" && ! -e "$meta_file" ]]; then
     return 1
 fi
 
-shift 2
 #عشان الديموقراطيه و كده 
-  local confirm="$1"
+  local confirm="$3"
 
     if [[ -z "$confirm" ]]; then
         read -rp "Are you sure you want to delete this table? (y/n): " confirm
