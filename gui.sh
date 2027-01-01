@@ -401,7 +401,8 @@ gui_update_row() {
 
 #  ---------------------- SQL MODE GUI
 gui_sql_mode() {
-    local current_db="" query lower w1 w2 w3 input answer output
+    local current_db="" query lower w1 w2 w3 w4 input answer output
+    local table pk data_file before after
 
     while true; do
         query=$(zenity --entry --title="SQL Mode" \
@@ -410,13 +411,31 @@ gui_sql_mode() {
         query=${query%;}
         lower=${query,,}
         [[ "$lower" == "exit" ]] && return 0
-        read -r w1 w2 w3 _ <<< "$query"
+        read -r w1 w2 w3 w4 _ <<< "$query"
 
         # sql_mode forgets the database between calls, so we select it again each time
         input="$query"
         [[ -n "$current_db" ]] && input="use $current_db"$'\n'"$query"
 
-        if [[ "$lower" == "drop table "* && -n "$current_db" && -e "$DB_ROOT/$current_db/$w3.data" ]]; then
+        # table name used by insert, select and delete
+        table=""
+        case "$lower" in
+            "insert into "*|"delete from "*) table=${w3%%(*} ;;
+            "select * from "*) table=$w4 ;;
+        esac
+
+        # WHERE is allowed only on the primary key
+        if [[ -n "$current_db" && -f "$DB_ROOT/$current_db/$table.meta" && "$lower" =~ \ where\ +([^ =]+) ]]; then
+            pk=$(sed -n '3p' "$DB_ROOT/$current_db/$table.meta" | cut -d: -f1)
+            if [[ "${BASH_REMATCH[1]}" != "${pk,,}" ]]; then
+                zenity --error --text="WHERE works only on the primary key ($pk)." --width=800
+                continue
+            fi
+        fi
+
+        if [[ "$lower" == "delete from "* && -n "$current_db" ]]; then
+            zenity --question --text="Run this delete?" --width=800 || continue
+        elif [[ "$lower" == "drop table "* && -n "$current_db" && -e "$DB_ROOT/$current_db/$w3.data" ]]; then
             answer="n"
             zenity --question --text="Delete table '$w3'?" --width=800 && answer="y"
             input+=$'\n'"$answer"
@@ -424,9 +443,22 @@ gui_sql_mode() {
             zenity --question --text="Delete database '$w3'?" --width=800 || continue
         fi
 
+        # count rows before, to know if the insert really happened
+        data_file="$DB_ROOT/$current_db/$table.data"
+        before=0
+        [[ -f "$data_file" ]] && before=$(wc -l < "$data_file")
+
         output=$(printf '%s\nexit\n' "$input" | sql_mode 2>&1 | grep -v "bye :)")
 
-        if [[ "$lower" == "use "* && -d "$DB_ROOT/$w2" ]]; then
+        if [[ "$lower" == "insert into "* && -n "$current_db" ]]; then
+            after=0
+            [[ -f "$data_file" ]] && after=$(wc -l < "$data_file")
+            if (( after > before )); then
+                output="Row inserted successfully."
+            else
+                output="Insert failed."$'\n'"$output"
+            fi
+        elif [[ "$lower" == "use "* && -d "$DB_ROOT/$w2" ]]; then
             current_db="$w2"
             output="Using database '$w2'."
         elif [[ "$lower" == "drop database "* && "$w3" == "$current_db" && ! -d "$DB_ROOT/$w3" ]]; then
@@ -437,8 +469,6 @@ gui_sql_mode() {
             zenity --text-info --title="Result" --font="monospace" --width=800 --height=400
     done
 }
-
-
 
 
 
